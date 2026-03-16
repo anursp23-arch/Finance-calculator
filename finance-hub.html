@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinCalc — Financial Calculators</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --surface2: #f4f4f1;
+    --border: #e8e8e3;
+    --border2: #d4d4cd;
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --text3: #9d9d97;
+    --accent: #1a1a18;
+    --accent-bg: #f0f0eb;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --blue: #1d6fb8;
+    --blue-bg: #eff6ff;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    gap: 2rem;
+  }
+  .logo {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+    color: var(--text);
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+  .logo span { color: var(--text3); font-weight: 400; }
+  nav {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex: 1;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav button {
+    background: none;
+    border: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text2);
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    font-weight: 400;
+  }
+  nav button:hover { background: var(--surface2); color: var(--text); }
+  nav button.active { background: var(--accent); color: #fff; font-weight: 500; }
+
+  /* MAIN */
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2.5rem 2rem;
+  }
+
+  /* CALCULATOR PANELS */
+  .calc-panel {
+    display: none;
+    animation: fadeIn 0.2s ease;
+  }
+  .calc-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .panel-header {
+    margin-bottom: 2rem;
+  }
+  .panel-header h1 {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .panel-header p { color: var(--text2); font-size: 14px; }
+
+  /* TWO-COL LAYOUT */
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 700px) { .calc-grid { grid-template-columns: 1fr; } }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 1.25rem;
+  }
+
+  /* FORM ELEMENTS */
+  .field { margin-bottom: 1.1rem; }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+  .field label .val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    -webkit-appearance: none;
+    background: var(--border2);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--text);
+    cursor: pointer;
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--border2);
+  }
+  input[type="number"], input[type="text"], select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border 0.15s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus, input[type="text"]:focus, select:focus {
+    border-color: var(--border2);
+    box-shadow: 0 0 0 3px var(--surface2);
+  }
+  select { cursor: pointer; }
+
+  /* RESULTS */
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .result-item {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .result-item .label { font-size: 12px; color: var(--text3); margin-bottom: 4px; }
+  .result-item .value {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .result-item.highlight { background: var(--accent); }
+  .result-item.highlight .label { color: rgba(255,255,255,0.6); }
+  .result-item.highlight .value { color: #fff; }
+  .result-item.green { background: var(--green-bg); }
+  .result-item.green .value { color: var(--green); }
+  .result-item.blue { background: var(--blue-bg); }
+  .result-item.blue .value { color: var(--blue); }
+  .result-item.amber { background: var(--amber-bg); }
+  .result-item.amber .value { color: var(--amber); }
+  .result-item.red { background: var(--red-bg); }
+  .result-item.red .value { color: var(--red); }
+
+  /* CHART AREA */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    margin-top: 1rem;
+  }
+  .chart-wrap-tall { height: 280px; }
+
+  /* DONUT */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  .donut-canvas { flex-shrink: 0; }
+  .donut-legend { flex: 1; }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* TABS within card */
+  .inner-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.25rem;
+    background: var(--surface2);
+    padding: 3px;
+    border-radius: var(--radius-sm);
+  }
+  .inner-tab {
+    flex: 1;
+    padding: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+    background: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+  .inner-tab.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+
+  /* BUDGET TABLE */
+  .budget-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .budget-table th {
+    text-align: left; padding: 8px 10px;
+    font-size: 11px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--text3);
+    border-bottom: 1px solid var(--border);
+  }
+  .budget-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .budget-table tr:last-child td { border-bottom: none; }
+  .budget-table input[type="text"], .budget-table input[type="number"] {
+    padding: 5px 8px; font-size: 13px; width: 100%;
+  }
+  .btn-add {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border: 1px dashed var(--border2);
+    border-radius: var(--radius-sm);
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.15s;
+  }
+  .btn-add:hover { background: var(--surface2); border-color: var(--text3); color: var(--text); }
+  .btn-remove {
+    background: none; border: none;
+    color: var(--text3); cursor: pointer;
+    font-size: 16px; line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+  .btn-remove:hover { color: var(--red); background: var(--red-bg); }
+
+  /* NET WORTH */
+  .nw-section-title {
+    font-size: 12px; font-weight: 500;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--text3);
+    margin: 1rem 0 0.5rem;
+  }
+  .nw-row {
+    display: flex; gap: 8px; align-items: center;
+    margin-bottom: 6px;
+  }
+  .nw-row input[type="text"] { flex: 1.5; }
+  .nw-row input[type="number"] { flex: 1; }
+
+  /* TAX TABLE */
+  .tax-compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 1rem;
+  }
+  .tax-regime {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .tax-regime-header {
+    padding: 10px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .tax-regime-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 14px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tax-regime-row:last-child { border-bottom: none; }
+  .tax-regime-row .k { color: var(--text2); }
+  .tax-regime-row .v { font-family: 'DM Mono', monospace; font-weight: 500; }
+  .tax-winner { border-color: var(--green); }
+  .tax-winner .tax-regime-header { background: var(--green-bg); color: var(--green); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+
+  /* SLAB TABLE */
+  .slab-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .slab-table th { padding: 6px 10px; text-align: left; color: var(--text3); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 1px solid var(--border); }
+  .slab-table td { padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  .slab-table tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#">FinCalc <span>India</span></a>
+    <nav id="mainNav">
+      <button class="active" data-panel="sip">SIP</button>
+      <button data-panel="compound">Compound Interest</button>
+      <button data-panel="emi">EMI / Loan</button>
+      <button data-panel="retirement">Retirement / FIRE</button>
+      <button data-panel="tax">Tax (Old vs New)</button>
+      <button data-panel="budget">Budget Tracker</button>
+      <button data-panel="inflation">Inflation</button>
+      <button data-panel="networth">Net Worth</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ===== SIP ===== -->
+<div class="calc-panel active" id="panel-sip">
+  <div class="panel-header">
+    <h1>SIP Calculator</h1>
+    <p>Estimate the returns on your Systematic Investment Plan</p>
+  </div>
+  <div class="calc-grid">
+    <div class="card">
+      <p class="card-title">Inputs</p>
+      <div class="field">
+        <label>Monthly Investment <span class="val" id="sip-amt-out">₹5,000</span></label>
+        <input type="range" id="sip-amt" min="500" max="200000" step="500" value="5000" oninput="calcSip()">
+      </div>
+      <div class="field">
+        <label>Expected Annual Return <span class="val" id="sip-rate-out">12%</span></label>
+        <input type="range" id="sip-rate" min="1" max="30" step="0.5" value="12" oninput="calcSip()">
+      </div>
+      <div class="field">
+        <label>Time Period <span class="val" id="sip-years-out">10 yrs</span></label>
+        <input type="range" id="sip-years" min="1" max="40" step="1" value="10" oninput="calcSip()">
+      </div>
+      <div class="field">
+        <label>Step-up (annual increase) <span class="val" id="sip-step-out">0%</span></label>
+        <input type="range" id="sip-step" min="0" max="25" step="1" value="0" oninput="calcSip()">
+      </div>
+    </div>
+    <div class="card">
+      <p class="card-title">Results</p>
+      <div class="result-grid">
+        <div class="result-item highlight"><div class="label">Maturity Value</div><div class="value" id="sip-maturity">—</div></div>
+        <div class="result-item green"><div class="label">Wealth Gained</div><div class="value" id="sip-gain">—</div></div>
+        <div class="result-item"><div class="label">Total Invested</div><div class="value" id="sip-invested">—</div></div>
+        <div class="result-item blue"><div class="label">Returns %</div><div class="value" id="sip-ret-pct">—</div></div>
+      </div>
+      <div class="donut-wrap">
+        <canvas class="donut-canvas" id="sipDonut" width="110" height="110"></canvas>
+        <div class="donut-legend">
+          <div class="legend-item"><span class="legend-dot" style="background:#1a1a18"></span>Invested</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>Returns</div>
+        </div>
+      </div>
+      <div class="chart-wrap" style="height:180px;margin-top:1rem;">
+        <canvas id="sipChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== COMPOUND ===== -->
+<div class="calc-panel" id="panel-compound">
+  <div class="panel-header">
+    <h1>Compound Interest</h1>
+    <p>See how your lump-sum investment grows over time</p>
+  </div>
+  <div class="calc-grid">
+    <div class="card">
+      <p class="card-title">Inputs</p>
+      <div class="field">
+        <label>Principal Amount <span class="val" id="ci-p-out">₹1,00,000</span></label>
+        <input type="range" id="ci-p" min="1000" max="5000000" step="1000" value="100000" oninput="calcCI()">
+      </div>
+      <div class="field">
+        <label>Annual Interest Rate <span class="val" id="ci-r-out">10%</span></label>
+        <input type="range" id="ci-r" min="1" max="30" step="0.5" value="10" oninput="calcCI()">
+      </div>
+      <div class="field">
+        <label>Time Period <span class="val" id="ci-t-out">10 yrs</span></label>
+        <input type="range" id="ci-t" min="1" max="40" step="1" value="10" oninput="calcCI()">
+      </div>
+      <div class="field">
+        <label style="margin-bottom:6px;">Compounding Frequency</label>
+        <select id="ci-n" onchange="calcCI()">
+          <option value="1">Annually</option>
+          <option value="2">Semi-annually</option>
+          <option value="4">Quarterly</option>
+          <option value="12" selected>Monthly</option>
+          <option value="365">Daily</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <p class="card-title">Results</p>
+      <div class="result-grid">
+        <div class="result-item highlight"><div class="label">Final Amount</div><div class="value" id="ci-final">—</div></div>
+        <div class="result-item green"><div class="label">Interest Earned</div><div class="value" id="ci-interest">—</div></div>
+        <div class="result-item blue"><div class="label">vs Simple Interest</div><div class="value" id="ci-vs-si">—</div></div>
+        <div class="result-item"><div class="label">Effective Rate</div><div class="value" id="ci-eff">—</div></div>
+      </div>
+      <div class="chart-wrap chart-wrap-tall">
+        <canvas id="ciChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EMI ===== -->
+<div class="calc-panel" id="panel-emi">
+  <div class="panel-header">
+    <h1>EMI / Loan Calculator</h1>
+    <p>Calculate EMI, total interest, and amortization schedule</p>
+  </div>
+  <div class="calc-grid">
+    <div class="card">
+      <p class="card-title">Inputs</p>
+      <div class="field">
+        <label>Loan Amount <span class="val" id="emi-p-out">₹20,00,000</span></label>
+        <input type="range" id="emi-p" min="10000" max="10000000" step="10000" value="2000000" oninput="calcEMI()">
+      </div>
+      <div class="field">
+        <label>Interest Rate (p.a.) <span class="val" id="emi-r-out">8.5%</span></label>
+        <input type="range" id="emi-r" min="1" max="24" step="0.1" value="8.5" oninput="calcEMI()">
+      </div>
+      <div class="field">
+        <label>Loan Tenure <span class="val" id="emi-t-out">20 yrs</span></label>
+        <input type="range" id="emi-t" min="1" max="30" step="1" value="20" oninput="calcEMI()">
+      </div>
+    </div>
+    <div class="card">
+      <p class="card-title">Results</p>
+      <div class="result-grid">
+        <div class="result-item highlight"><div class="label">Monthly EMI</div><div class="value" id="emi-emi">—</div></div>
+        <div class="result-item red"><div class="label">Total Interest</div><div class="value" id="emi-interest">—</div></div>
+        <div class="result-item"><div class="label">Total Payment</div><div class="value" id="emi-total">—</div></div>
+        <div class="result-item amber"><div class="label">Interest %</div><div class="value" id="emi-int-pct">—</div></div>
+      </div>
+      <div class="donut-wrap">
+        <canvas class="donut-canvas" id="emiDonut" width="110" height="110"></canvas>
+        <div class="donut-legend">
+          <div class="legend-item"><span class="legend-dot" style="background:#1a1a18"></span>Principal</div>
+          <div class="legend-item"><span class="legend-dot" style="background:#dc2626"></span>Interest</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RETIREMENT ===== -->
+<div class="calc-panel" id="panel-retirement">
+  <div class="panel-header">
+    <h1>Retirement / FIRE Calculator</h1>
+    <p>Find your financial independence number and retirement timeline</p>
+  </div>
+  <div class="calc-grid">
+    <div class="card">
+      <p class="card-title">Inputs</p>
+      <div class="field">
+        <label>Current Age <span class="val" id="ret-age-out">30 yrs</span></label>
+        <input type="range" id="ret-age" min="18" max="60" step="1" value="30" oninput="calcRetirement()">
+      </div>
+      <div class="field">
+        <label>Target Retirement Age <span class="val" id="ret-target-out">60 yrs</span></label>
+        <input type="range" id="ret-target" min="30" max="70" step="1" value="60" oninput="calcRetirement()">
+      </div>
+      <div class="field">
+        <label>Current Savings <span class="val" id="ret-savings-out">₹5,00,000</span></label>
+        <input type="range" id="ret-savings" min="0" max="20000000" step="10000" value="500000" oninput="calcRetirement()">
+      </div>
+      <div class="field">
+        <label>Monthly Savings <span class="val" id="ret-monthly-out">₹30,000</span></label>
+        <input type="range" id="ret-monthly" min="1000" max="500000" step="1000" value="30000" oninput="calcRetirement()">
+      </div>
+      <div class="field">
+        <label>Expected Monthly Expenses (today) <span class="val" id="ret-exp-out">₹60,000</span></label>
+        <input type="range" id="ret-exp" min="5000" max="500000" step="1000" value="60000" oninput="calcRetirement()">
+      </div>
+      <div class="field">
+        <label>Expected Return (p.a.) <span class="val" id="ret-ret-out">10%</span></label>
+        <input type="range" id="ret-ret" min="4" max="20" step="0.5" value="10" oninput="calcRetirement()">
+      </div>
+      <div class="field">
+        <label>Inflation <span class="val" id="ret-inf-out">6%</span></label>
+        <input type="range" id="ret-inf" min="2" max="12" step="0.5" value="6" oninput="calcRetirement()">
+      </div>
+    </div>
+    <div class="card">
+      <p class="card-title">Results</p>
+      <div class="result-grid">
+        <div class="result-item highlight"><div class="label">FIRE Number</div><div class="value" id="ret-fire">—</div></div>
+        <div class="result-item green"><div class="label">Projected Corpus</div><div class="value" id="ret-corpus">—</div></div>
+        <div class="result-item blue"><div class="label">Monthly need (at retirement)</div><div class="value" id="ret-mexp">—</div></div>
+        <div class="result-item amber"><div class="label">Shortfall / Surplus</div><div class="value" id="ret-shortfall">—</div></div>
+      </div>
+      <div id="ret-status" style="margin-top:12px;padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;"></div>
+      <div class="chart-wrap" style="margin-top:1rem;height:180px;">
+        <canvas id="retChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TAX ===== -->
+<div class="calc-panel" id="panel-tax">
+  <div class="panel-header">
+    <h1>Income Tax Calculator</h1>
+    <p>Compare Old vs New regime for FY 2024-25</p>
+  </div>
+  <div class="calc-grid">
+    <div class="card">
+      <p class="card-title">Income Details</p>
+      <div class="field">
+        <label>Annual Gross Income <span class="val" id="tax-income-out">₹10,00,000</span></label>
+        <input type="range" id="tax-income" min="250000" max="10000000" step="10000" value="1000000" oninput="calcTax()">
+      </div>
+      <div class="field">
+        <label style="margin-bottom:6px;">Age Group</label>
+        <select id="tax-age" onchange="calcTax()">
+          <option value="general">Below 60</option>
+          <option value="senior">60–80 (Senior)</option>
+          <option value="supersenior">Above 80 (Super Senior)</option>
+        </select>
+      </div>
+      <p class="card-title" style="margin-top:1.25rem;">Old Regime Deductions</p>
+      <div class="field">
+        <label>80C (PPF, ELSS, etc.) <span class="val" id="d80c-out">₹1,50,000</span></label>
+        <input type="range" id="d80c" min="0" max="150000" step="5000" value="150000" oninput="calcTax()">
+      </div>
+      <div class="field">
+        <label>80D (Health Insurance) <span class="val" id="d80d-out">₹25,000</span></label>
+        <input type="range" id="d80d" min="0" max="75000" step="5000" value="25000" oninput="calcTax()">
+      </div>
+      <div class="field">
+        <label>HRA Exemption <span class="val" id="dhra-out">₹0</span></label>
+        <input type="range" id="dhra" min="0" max="600000" step="5000" value="0" oninput="calcTax()">
+      </div>
+      <div class="field">
+        <label>Other Deductions <span class="val" id="dother-out">₹0</span></label>
+        <input type="range" id="dother" min="0" max="500000" step="5000" value="0" oninput="calcTax()">
+      </div>
+    </div>
+    <div class="card">
+      <p class="card-title">Comparison</p>
+      <div class="tax-compare">
+        <div class="tax-regime" id="old-regime-card">
+          <div class="tax-regime-header">Old Regime</div>
+          <div class="tax-regime-row"><span class="k">Taxable Income</span><span class="v" id="old-taxable">—</span></div>
+          <div class="tax-regime-row"><span class="k">Base Tax</span><span class="v" id="old-base">—</span></div>
+          <div class="tax-regime-row"><span class="k">Cess (4%)</span><span class="v" id="old-cess">—</span></div>
+          <div class="tax-regime-row" style="font-weight:500;"><span class="k">Total Tax</span><span class="v" id="old-total">—</span></div>
+          <div class="tax-regime-row"><span class="k">In-hand / yr</span><span class="v" id="old-inhand">—</span></div>
+        </div>
+        <div class="tax-regime" id="new-regime-card">
+          <div class="tax-regime-header">New Regime</div>
+          <div class="tax-regime-row"><span class="k">Taxable Income</span><span class="v" id="new-taxable">—</span></div>
+          <div class="tax-regime-row"><span class="k">Base Tax</span><span class="v" id="new-base">—</span></div>
+          <div class="tax-regime-row"><span class="k">Cess (4%)</span><span class="v" id="new-cess">—</span></div>
+          <div class="tax-regime-row" style="font-weight:500;"><span class="k">Total Tax</span><span class="v" id="new-total">—</span></div>
+          <div class="tax-regime-row"><span class="k">In-hand / yr</span><span class="v" id="new-inhand">—</span></div>
+        </div>
+      </div>
+      <div id="tax-verdict" style="margin-top:1rem;padding:10px 14px;border-radius:var(--radius-sm);font-size:13px;background:var(--surface2);"></div>
+      <div class="chart-wrap" style="margin-top:1rem;height:180px;">
+        <canvas id="taxChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== BUDGET ===== -->
+<div class="calc-panel" id="panel-budget">
+  <div class="panel-header">
+    <h1>Budget / Expense Tracker</h1>
+    <p>Track your monthly income and expenses</p>
+  </div>
+  <div class="calc-grid">
+    <div class="card">
+      <p class="card-title">Income</p>
+      <table class="budget-table" id="incomeTable">
+        <thead><tr><th>Source</th><th>Amount (₹)</th><th></th></tr></thead>
+        <tbody id="incomeTbody"></tbody>
+      </table>
+      <button class="btn-add" onclick="addRow('income')">+ Add Income</button>
+      <p class="card-title" style="margin-top:1.5rem;">Expenses</p>
+      <table class="budget-table" id="expTable">
+        <thead><tr><th>Category</th><th>Amount (₹)</th><th></th></tr></thead>
+        <tbody id="expTbody"></tbody>
+      </table>
+      <button class="btn-add" onclick="addRow('expense')">+ Add Expense</button>
+    </div>
+    <div class="card">
+      <p class="card-title">Summary</p>
+      <div class="result-grid">
+        <div class="result-item green"><div class="label">Total Income</div><div class="value" id="bud-income">₹0</div></div>
+        <div class="result-item red"><div class="label">Total Expenses</div><div class="value" id="bud-exp">₹0</div></div>
+        <div class="result-item highlight"><div class="label">Savings</div><div class="value" id="bud-save">₹0</div></div>
+        <div class="result-item blue"><div class="label">Savings Rate</div><div class="value" id="bud-rate">0%</div></div>
+      </div>
+      <div class="chart-wrap" style="height:220px;margin-top:1rem;">
+        <canvas id="budChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== INFLATION ===== -->
+<div class="calc-panel" id="panel-inflation">
+  <div class="panel-header">
+    <h1>Inflation Calculator</h1>
+    <p>Find out what today's money is worth in the future, or vice versa</p>
+  </div>
+  <div class="calc-grid">
+    <div class="card">
+      <p class="card-title">Inputs</p>
+      <div class="inner-tabs" id="infTabs">
+        <button class="inner-tab active" onclick="switchInflationMode('future', this)">Future Value</button>
+        <button class="inner-tab" onclick="switchInflationMode('past', this)">Past Value</button>
+      </div>
+      <div class="field">
+        <label>Amount <span class="val" id="inf-amt-out">₹1,00,000</span></label>
+        <input type="range" id="inf-amt" min="1000" max="10000000" step="1000" value="100000" oninput="calcInflation()">
+      </div>
+      <div class="field">
+        <label>Inflation Rate (p.a.) <span class="val" id="inf-rate-out">6%</span></label>
+        <input type="range" id="inf-rate" min="1" max="15" step="0.5" value="6" oninput="calcInflation()">
+      </div>
+      <div class="field">
+        <label>Years <span class="val" id="inf-years-out">10 yrs</span></label>
+        <input type="range" id="inf-years" min="1" max="50" step="1" value="10" oninput="calcInflation()">
+      </div>
+    </div>
+    <div class="card">
+      <p class="card-title">Results</p>
+      <div class="result-grid">
+        <div class="result-item highlight"><div class="label" id="inf-label-main">Future Value</div><div class="value" id="inf-result">—</div></div>
+        <div class="result-item red"><div class="label">Purchasing Power Lost</div><div class="value" id="inf-loss">—</div></div>
+        <div class="result-item"><div class="label">Price increase</div><div class="value" id="inf-pct">—</div></div>
+        <div class="result-item amber"><div class="label">Real value of ₹100 today</div><div class="value" id="inf-100">—</div></div>
+      </div>
+      <div class="chart-wrap chart-wrap-tall">
+        <canvas id="infChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NET WORTH ===== -->
+<div class="calc-panel" id="panel-networth">
+  <div class="panel-header">
+    <h1>Net Worth Tracker</h1>
+    <p>Add your assets and liabilities to calculate your net worth</p>
+  </div>
+  <div class="calc-grid">
+    <div class="card">
+      <p class="nw-section-title" style="margin-top:0;">Assets</p>
+      <div id="assetRows"></div>
+      <button class="btn-add" onclick="addNWRow('asset')">+ Add Asset</button>
+      <p class="nw-section-title">Liabilities</p>
+      <div id="liabilityRows"></div>
+      <button class="btn-add" onclick="addNWRow('liability')">+ Add Liability</button>
+    </div>
+    <div class="card">
+      <p class="card-title">Summary</p>
+      <div class="result-grid">
+        <div class="result-item green"><div class="label">Total Assets</div><div class="value" id="nw-assets">₹0</div></div>
+        <div class="result-item red"><div class="label">Total Liabilities</div><div class="value" id="nw-liab">₹0</div></div>
+        <div class="result-item highlight" style="grid-column:span 2;"><div class="label">Net Worth</div><div class="value" id="nw-total" style="font-size:24px;">₹0</div></div>
+      </div>
+      <div class="chart-wrap chart-wrap-tall" style="margin-top:1rem;">
+        <canvas id="nwChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── UTILS ────────────────────────────────────────────────
+function inr(n) {
+  if (n >= 1e7) return '₹' + (n/1e7).toFixed(2) + ' Cr';
+  if (n >= 1e5) return '₹' + (n/1e5).toFixed(2) + ' L';
+  return '₹' + Math.round(n).toLocaleString('en-IN');
+}
+function inrFull(n) { return '₹' + Math.round(n).toLocaleString('en-IN'); }
+
+// ── NAV ──────────────────────────────────────────────────
+document.querySelectorAll('#mainNav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#mainNav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.calc-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+  });
+});
+
+// ── DONUT HELPER ─────────────────────────────────────────
+function makeDonut(id, data, colors) {
+  const ctx = document.getElementById(id);
+  if (ctx._chart) ctx._chart.destroy();
+  ctx._chart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }] },
+    options: {
+      responsive: false, cutout: '72%',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + inr(ctx.raw) } } }
+    }
+  });
+}
+
+// ── SIP ──────────────────────────────────────────────────
+let sipChart;
+function calcSip() {
+  const amt = +document.getElementById('sip-amt').value;
+  const rate = +document.getElementById('sip-rate').value;
+  const years = +document.getElementById('sip-years').value;
+  const step = +document.getElementById('sip-step').value;
+  document.getElementById('sip-amt-out').textContent = inr(amt);
+  document.getElementById('sip-rate-out').textContent = rate + '%';
+  document.getElementById('sip-years-out').textContent = years + ' yrs';
+  document.getElementById('sip-step-out').textContent = step + '%';
+
+  const r = rate / 100 / 12;
+  let invested = 0, maturity = 0, currentSip = amt;
+  const labels = [], invArr = [], matArr = [];
+
+  for (let y = 1; y <= years; y++) {
+    for (let m = 1; m <= 12; m++) {
+      invested += currentSip;
+      maturity = (maturity + currentSip) * (1 + r);
+    }
+    if (step > 0) currentSip *= (1 + step/100);
+    labels.push('Yr ' + y);
+    invArr.push(Math.round(invested));
+    matArr.push(Math.round(maturity));
+  }
+
+  document.getElementById('sip-maturity').textContent = inr(maturity);
+  document.getElementById('sip-gain').textContent = inr(maturity - invested);
+  document.getElementById('sip-invested').textContent = inr(invested);
+  document.getElementById('sip-ret-pct').textContent = ((maturity - invested) / invested * 100).toFixed(1) + '%';
+  makeDonut('sipDonut', [Math.round(invested), Math.round(maturity - invested)], ['#1a1a18','#16a34a']);
+
+  const ctx = document.getElementById('sipChart');
+  if (sipChart) sipChart.destroy();
+  sipChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels,
+      datasets: [
+        { label: 'Invested', data: invArr, borderColor: '#1a1a18', borderWidth: 1.5, fill: true, backgroundColor: 'rgba(26,26,24,0.06)', pointRadius: 0, tension: 0.4 },
+        { label: 'Maturity', data: matArr, borderColor: '#16a34a', borderWidth: 2, fill: false, pointRadius: 0, tension: 0.4 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + inr(c.raw) } } }, scales: { x: { ticks: { maxTicksLimit: 8, autoSkip: true } }, y: { ticks: { callback: v => inr(v) } } } }
+  });
+}
+
+// ── COMPOUND ─────────────────────────────────────────────
+let ciChart;
+function calcCI() {
+  const p = +document.getElementById('ci-p').value;
+  const r = +document.getElementById('ci-r').value / 100;
+  const t = +document.getElementById('ci-t').value;
+  const n = +document.getElementById('ci-n').value;
+  document.getElementById('ci-p-out').textContent = inr(p);
+  document.getElementById('ci-r-out').textContent = (r*100).toFixed(1) + '%';
+  document.getElementById('ci-t-out').textContent = t + ' yrs';
+
+  const final = p * Math.pow(1 + r/n, n*t);
+  const si = p * (1 + r * t);
+  const effRate = (Math.pow(1 + r/n, n) - 1) * 100;
+
+  document.getElementById('ci-final').textContent = inr(final);
+  document.getElementById('ci-interest').textContent = inr(final - p);
+  document.getElementById('ci-vs-si').textContent = '+' + inr(final - si);
+  document.getElementById('ci-eff').textContent = effRate.toFixed(2) + '%';
+
+  const labels = [], compArr = [], intArr = [], siArr = [];
+  for (let i = 0; i <= t; i++) {
+    labels.push(i === 0 ? 'Start' : 'Yr ' + i);
+    const ci = p * Math.pow(1 + r/n, n*i);
+    compArr.push(Math.round(p));
+    intArr.push(Math.round(ci - p));
+    siArr.push(Math.round(p * (1 + r * i)));
+  }
+
+  const ctx = document.getElementById('ciChart');
+  if (ciChart) ciChart.destroy();
+  ciChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels,
+      datasets: [
+        { label: 'Principal', data: compArr, backgroundColor: '#1a1a18', stack: 'ci' },
+        { label: 'Interest', data: intArr, backgroundColor: '#16a34a', stack: 'ci' },
+        { label: 'Simple Interest', data: siArr, type: 'line', borderColor: '#b45309', borderWidth: 2, borderDash: [4,4], pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + inr(c.raw) } } },
+      scales: { x: { stacked: true, ticks: { maxTicksLimit: 10, autoSkip: true } }, y: { stacked: true, ticks: { callback: v => inr(v) } } }
+    }
+  });
+}
+
+// ── EMI ───────────────────────────────────────────────────
+function calcEMI() {
+  const p = +document.getElementById('emi-p').value;
+  const r = +document.getElementById('emi-r').value / 100 / 12;
+  const n = +document.getElementById('emi-t').value * 12;
+  document.getElementById('emi-p-out').textContent = inr(p);
+  document.getElementById('emi-r-out').textContent = (+document.getElementById('emi-r').value).toFixed(1) + '%';
+  document.getElementById('emi-t-out').textContent = document.getElementById('emi-t').value + ' yrs';
+
+  const emi = p * r * Math.pow(1+r,n) / (Math.pow(1+r,n) - 1);
+  const total = emi * n;
+  const interest = total - p;
+
+  document.getElementById('emi-emi').textContent = inr(emi);
+  document.getElementById('emi-interest').textContent = inr(interest);
+  document.getElementById('emi-total').textContent = inr(total);
+  document.getElementById('emi-int-pct').textContent = (interest/total*100).toFixed(1) + '%';
+  makeDonut('emiDonut', [Math.round(p), Math.round(interest)], ['#1a1a18','#dc2626']);
+}
+
+// ── RETIREMENT ────────────────────────────────────────────
+let retChart;
+function calcRetirement() {
+  const age = +document.getElementById('ret-age').value;
+  const target = +document.getElementById('ret-target').value;
+  const savings = +document.getElementById('ret-savings').value;
+  const monthly = +document.getElementById('ret-monthly').value;
+  const exp = +document.getElementById('ret-exp').value;
+  const retRate = +document.getElementById('ret-ret').value / 100;
+  const inf = +document.getElementById('ret-inf').value / 100;
+  document.getElementById('ret-age-out').textContent = age + ' yrs';
+  document.getElementById('ret-target-out').textContent = target + ' yrs';
+  document.getElementById('ret-savings-out').textContent = inr(savings);
+  document.getElementById('ret-monthly-out').textContent = inr(monthly);
+  document.getElementById('ret-exp-out').textContent = inr(exp);
+  document.getElementById('ret-ret-out').textContent = (retRate*100).toFixed(1) + '%';
+  document.getElementById('ret-inf-out').textContent = (inf*100).toFixed(1) + '%';
+
+  const years = Math.max(target - age, 1);
+  const mRate = retRate / 12;
+  const corpus = savings * Math.pow(1+retRate, years) + monthly * 12 * ((Math.pow(1+retRate, years) - 1) / retRate);
+  const futureExp = exp * Math.pow(1+inf, years);
+  const fireNumber = futureExp * 12 * 25;
+  const shortfall = corpus - fireNumber;
+
+  document.getElementById('ret-fire').textContent = inr(fireNumber);
+  document.getElementById('ret-corpus').textContent = inr(corpus);
+  document.getElementById('ret-mexp').textContent = inr(futureExp);
+  document.getElementById('ret-shortfall').textContent = (shortfall >= 0 ? '+' : '') + inr(shortfall);
+
+  const st = document.getElementById('ret-status');
+  if (shortfall >= 0) {
+    st.style.background = 'var(--green-bg)'; st.style.color = 'var(--green)';
+    st.textContent = 'You are on track! Projected surplus of ' + inr(shortfall) + ' at retirement.';
+  } else {
+    st.style.background = 'var(--red-bg)'; st.style.color = 'var(--red)';
+    st.textContent = 'Shortfall of ' + inr(Math.abs(shortfall)) + '. Consider increasing savings or adjusting retirement age.';
+  }
+
+  const labels = [], corpArr = [], fireArr = [];
+  for (let y = 0; y <= years; y++) {
+    labels.push(age + y);
+    corpArr.push(Math.round(savings * Math.pow(1+retRate, y) + monthly * 12 * ((Math.pow(1+retRate, y) - 1) / retRate)));
+    fireArr.push(Math.round(exp * Math.pow(1+inf, y) * 12 * 25));
+  }
+  const ctx = document.getElementById('retChart');
+  if (retChart) retChart.destroy();
+  retChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels,
+      datasets: [
+        { label: 'Projected Corpus', data: corpArr, borderColor: '#16a34a', borderWidth: 2, fill: false, pointRadius: 0, tension: 0.4 },
+        { label: 'FIRE Number', data: fireArr, borderColor: '#b45309', borderWidth: 1.5, borderDash: [5,4], fill: false, pointRadius: 0, tension: 0.4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + inr(c.raw) } } },
+      scales: { x: { ticks: { maxTicksLimit: 8 } }, y: { ticks: { callback: v => inr(v) } } }
+    }
+  });
+}
+
+// ── TAX ───────────────────────────────────────────────────
+let taxChart;
+function calcTax() {
+  const income = +document.getElementById('tax-income').value;
+  const ageGroup = document.getElementById('tax-age').value;
+  const d80c = Math.min(+document.getElementById('d80c').value, 150000);
+  const d80d = +document.getElementById('d80d').value;
+  const hra = +document.getElementById('dhra').value;
+  const other = +document.getElementById('dother').value;
+  document.getElementById('tax-income-out').textContent = inr(income);
+  document.getElementById('d80c-out').textContent = inr(d80c);
+  document.getElementById('d80d-out').textContent = inr(d80d);
+  document.getElementById('dhra-out').textContent = inr(hra);
+  document.getElementById('dother-out').textContent = inr(other);
+
+  function computeTaxOld(taxable, ageGroup) {
+    let exempt = ageGroup === 'general' ? 250000 : ageGroup === 'senior' ? 300000 : 500000;
+    if (taxable <= exempt) return 0;
+    let tax = 0;
+    const slabs = [
+      [exempt, 500000, 0.05],
+      [500000, 1000000, 0.20],
+      [1000000, Infinity, 0.30]
+    ];
+    for (const [lo, hi, rate] of slabs) {
+      if (taxable > lo) tax += (Math.min(taxable, hi) - lo) * rate;
+    }
+    if (taxable <= 500000) tax = 0; // rebate 87A old
+    return tax;
+  }
+
+  function computeTaxNew(taxable) {
+    // FY 2024-25 new regime slabs
+    const stdDed = 75000;
+    taxable = Math.max(0, taxable - stdDed);
+    if (taxable <= 300000) return 0;
+    let tax = 0;
+    const slabs = [
+      [300000, 600000, 0.05],
+      [600000, 900000, 0.10],
+      [900000, 1200000, 0.15],
+      [1200000, 1500000, 0.20],
+      [1500000, Infinity, 0.30]
+    ];
+    for (const [lo, hi, rate] of slabs) {
+      if (taxable > lo) tax += (Math.min(taxable, hi) - lo) * rate;
+    }
+    if (taxable <= 700000) tax = 0; // rebate 87A new
+    return tax;
+  }
+
+  const stdDedOld = 50000;
+  const oldTaxable = Math.max(0, income - stdDedOld - d80c - d80d - hra - other);
+  const oldBase = computeTaxOld(oldTaxable, ageGroup);
+  const oldCess = oldBase * 0.04;
+  const oldTotal = oldBase + oldCess;
+
+  const newBase = computeTaxNew(income);
+  const newCess = newBase * 0.04;
+  const newTotal = newBase + newCess;
+
+  const fmt = v => inr(v);
+  document.getElementById('old-taxable').textContent = fmt(oldTaxable);
+  document.getElementById('old-base').textContent = fmt(oldBase);
+  document.getElementById('old-cess').textContent = fmt(oldCess);
+  document.getElementById('old-total').textContent = fmt(oldTotal);
+  document.getElementById('old-inhand').textContent = fmt(income - oldTotal);
+  document.getElementById('new-taxable').textContent = fmt(income - 75000);
+  document.getElementById('new-base').textContent = fmt(newBase);
+  document.getElementById('new-cess').textContent = fmt(newCess);
+  document.getElementById('new-total').textContent = fmt(newTotal);
+  document.getElementById('new-inhand').textContent = fmt(income - newTotal);
+
+  const oldCard = document.getElementById('old-regime-card');
+  const newCard = document.getElementById('new-regime-card');
+  oldCard.classList.remove('tax-winner'); newCard.classList.remove('tax-winner');
+  const verdict = document.getElementById('tax-verdict');
+  if (oldTotal < newTotal) {
+    oldCard.classList.add('tax-winner');
+    verdict.style.background = 'var(--green-bg)'; verdict.style.color = 'var(--green)';
+    verdict.textContent = 'Old Regime saves you ' + fmt(newTotal - oldTotal) + ' in taxes.';
+  } else if (newTotal < oldTotal) {
+    newCard.classList.add('tax-winner');
+    verdict.style.background = 'var(--green-bg)'; verdict.style.color = 'var(--green)';
+    verdict.textContent = 'New Regime saves you ' + fmt(oldTotal - newTotal) + ' in taxes.';
+  } else {
+    verdict.style.background = 'var(--surface2)'; verdict.style.color = 'var(--text2)';
+    verdict.textContent = 'Both regimes result in the same tax!';
+  }
+
+  const ctx = document.getElementById('taxChart');
+  if (taxChart) taxChart.destroy();
+  taxChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Old Regime', 'New Regime'],
+      datasets: [
+        { label: 'In-hand', data: [Math.round(income - oldTotal), Math.round(income - newTotal)], backgroundColor: ['#1a1a18','#1d6fb8'] },
+        { label: 'Tax', data: [Math.round(oldTotal), Math.round(newTotal)], backgroundColor: ['rgba(220,38,38,0.5)','rgba(220,38,38,0.3)'] }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + inr(c.raw) } } },
+      scales: { x: { stacked: true, ticks: { callback: v => inr(v) } }, y: { stacked: true } }
+    }
+  });
+}
+
+// ── BUDGET ────────────────────────────────────────────────
+let budChart;
+const budgetData = { income: [{ name: 'Salary', amount: 80000 }], expense: [{ name: 'Rent', amount: 20000 }, { name: 'Food', amount: 10000 }, { name: 'Transport', amount: 3000 }] };
+
+function addRow(type) {
+  budgetData[type].push({ name: '', amount: 0 });
+  renderBudget();
+}
+function removeRow(type, i) {
+  budgetData[type].splice(i, 1);
+  renderBudget();
+}
+function renderBudget() {
+  ['income', 'expense'].forEach(type => {
+    const tbody = document.getElementById(type === 'income' ? 'incomeTbody' : 'expTbody');
+    tbody.innerHTML = '';
+    budgetData[type].forEach((row, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><input type="text" value="${row.name}" placeholder="Name" oninput="budgetData['${type}'][${i}].name=this.value;calcBudget()"></td><td><input type="number" value="${row.amount}" placeholder="0" oninput="budgetData['${type}'][${i}].amount=+this.value;calcBudget()"></td><td><button class="btn-remove" onclick="removeRow('${type}',${i})">×</button></td>`;
+      tbody.appendChild(tr);
+    });
+  });
+  calcBudget();
+}
+function calcBudget() {
+  const totalInc = budgetData.income.reduce((s,r) => s + (r.amount||0), 0);
+  const totalExp = budgetData.expense.reduce((s,r) => s + (r.amount||0), 0);
+  const savings = totalInc - totalExp;
+  document.getElementById('bud-income').textContent = inr(totalInc);
+  document.getElementById('bud-exp').textContent = inr(totalExp);
+  document.getElementById('bud-save').textContent = inr(savings);
+  document.getElementById('bud-rate').textContent = totalInc > 0 ? (savings/totalInc*100).toFixed(1)+'%' : '0%';
+
+  const expLabels = budgetData.expense.filter(r => r.amount > 0).map(r => r.name || 'Unknown');
+  const expData = budgetData.expense.filter(r => r.amount > 0).map(r => r.amount);
+  const colors = ['#1a1a18','#378ADD','#16a34a','#b45309','#dc2626','#6b6b65','#1d6fb8','#9d9d97'];
+
+  const ctx = document.getElementById('budChart');
+  if (budChart) budChart.destroy();
+  if (expData.length > 0) {
+    budChart = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels: expLabels, datasets: [{ data: expData, backgroundColor: colors.slice(0, expData.length), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'right', labels: { font: { size: 12 }, boxWidth: 12 } }, tooltip: { callbacks: { label: c => ' ' + inr(c.raw) } } } }
+    });
+  }
+}
+
+// ── INFLATION ─────────────────────────────────────────────
+let infChart, inflationMode = 'future';
+function switchInflationMode(mode, btn) {
+  inflationMode = mode;
+  document.querySelectorAll('#infTabs .inner-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  calcInflation();
+}
+function calcInflation() {
+  const amt = +document.getElementById('inf-amt').value;
+  const rate = +document.getElementById('inf-rate').value / 100;
+  const years = +document.getElementById('inf-years').value;
+  document.getElementById('inf-amt-out').textContent = inr(amt);
+  document.getElementById('inf-rate-out').textContent = (rate*100).toFixed(1) + '%';
+  document.getElementById('inf-years-out').textContent = years + ' yrs';
+
+  let result, loss;
+  if (inflationMode === 'future') {
+    result = amt * Math.pow(1+rate, years);
+    loss = result - amt;
+    document.getElementById('inf-label-main').textContent = 'Future Value Needed';
+  } else {
+    result = amt / Math.pow(1+rate, years);
+    loss = amt - result;
+    document.getElementById('inf-label-main').textContent = 'Present Value';
+  }
+
+  document.getElementById('inf-result').textContent = inr(result);
+  document.getElementById('inf-loss').textContent = inr(loss);
+  document.getElementById('inf-pct').textContent = (Math.pow(1+rate, years)*100 - 100).toFixed(1) + '%';
+  document.getElementById('inf-100').textContent = '₹' + (100 / Math.pow(1+rate, years)).toFixed(2);
+
+  const labels = [], vals = [];
+  for (let y = 0; y <= years; y++) {
+    labels.push(y === 0 ? 'Now' : 'Yr ' + y);
+    vals.push(Math.round(inflationMode === 'future' ? amt * Math.pow(1+rate,y) : amt / Math.pow(1+rate,y)));
+  }
+
+  const ctx = document.getElementById('infChart');
+  if (infChart) infChart.destroy();
+  infChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets: [{ data: vals, borderColor: '#dc2626', borderWidth: 2, fill: true, backgroundColor: 'rgba(220,38,38,0.07)', pointRadius: 0, tension: 0.4 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + inr(c.raw) } } },
+      scales: { x: { ticks: { maxTicksLimit: 8 } }, y: { ticks: { callback: v => inr(v) } } }
+    }
+  });
+}
+
+// ── NET WORTH ─────────────────────────────────────────────
+let nwChart;
+const nwData = {
+  assets: [{ name: 'Bank / FD', amount: 200000 }, { name: 'Stocks / MF', amount: 500000 }, { name: 'Property', amount: 3000000 }],
+  liabilities: [{ name: 'Home Loan', amount: 2000000 }, { name: 'Car Loan', amount: 300000 }]
+};
+function addNWRow(type) { nwData[type].push({ name: '', amount: 0 }); renderNW(); }
+function removeNWRow(type, i) { nwData[type].splice(i, 1); renderNW(); }
+function renderNW() {
+  ['assets','liabilities'].forEach(type => {
+    const cont = document.getElementById(type === 'assets' ? 'assetRows' : 'liabilityRows');
+    cont.innerHTML = '';
+    nwData[type].forEach((row, i) => {
+      const d = document.createElement('div');
+      d.className = 'nw-row';
+      d.innerHTML = `<input type="text" value="${row.name}" placeholder="Name" oninput="nwData['${type}'][${i}].name=this.value;calcNW()"><input type="number" value="${row.amount}" placeholder="Amount" oninput="nwData['${type}'][${i}].amount=+this.value;calcNW()"><button class="btn-remove" onclick="removeNWRow('${type}',${i})">×</button>`;
+      cont.appendChild(d);
+    });
+  });
+  calcNW();
+}
+function calcNW() {
+  const totalAssets = nwData.assets.reduce((s,r) => s + (r.amount||0), 0);
+  const totalLiab = nwData.liabilities.reduce((s,r) => s + (r.amount||0), 0);
+  const nw = totalAssets - totalLiab;
+  document.getElementById('nw-assets').textContent = inr(totalAssets);
+  document.getElementById('nw-liab').textContent = inr(totalLiab);
+  document.getElementById('nw-total').textContent = inr(nw);
+
+  const aLabels = nwData.assets.filter(r => r.amount > 0).map(r => r.name || 'Asset');
+  const aData = nwData.assets.filter(r => r.amount > 0).map(r => r.amount);
+  const lLabels = nwData.liabilities.filter(r => r.amount > 0).map(r => r.name || 'Liability');
+  const lData = nwData.liabilities.filter(r => r.amount > 0).map(r => r.amount);
+
+  const ctx = document.getElementById('nwChart');
+  if (nwChart) nwChart.destroy();
+  nwChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: [...aLabels, ...lLabels],
+      datasets: [{
+        data: [...aData, ...lData.map(v => -v)],
+        backgroundColor: [...aData.map(() => '#16a34a'), ...lData.map(() => '#dc2626')],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + inr(Math.abs(c.raw)) } } },
+      scales: { x: { ticks: { callback: v => inr(Math.abs(v)) } }, y: {} }
+    }
+  });
+}
+
+// ── INIT ─────────────────────────────────────────────────
+calcSip();
+calcCI();
+calcEMI();
+calcRetirement();
+calcTax();
+renderBudget();
+calcInflation();
+renderNW();
+</script>
+</body>
+</html>
